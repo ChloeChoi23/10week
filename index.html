@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>기억으로 깨어나는 습지</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+  @font-face {
+    font-family: 'Shilla';
+    src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2206-02@1.0/Shilla_CultureB-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{
+    height:100%;
+    overflow:hidden;
+    background:#0c1913;
+    font-family:'Noto Sans KR',sans-serif;
+    color:#dfe8e3;
+  }
+
+  #bg{
+    position:fixed; inset:0;
+    z-index:0;
+    pointer-events:none;
+    background:
+      linear-gradient(rgba(10,20,15,0.6),rgba(5,10,8,0.8)),
+      url('이미지 2025. 11. 12. 00.58.jpeg') center/cover no-repeat;
+    filter:brightness(0.6) saturate(0.9);
+    opacity:1;
+    transition:opacity 2s ease, filter 3s ease, background 3s ease;
+  }
+
+  #bg.next{
+    background:
+      linear-gradient(rgba(5,8,6,0.3),rgba(0,0,0,0.6)),
+      url('neupji.jpg') center/cover no-repeat;
+    filter:brightness(0.9) contrast(1.05);
+    opacity:1;
+  }
+
+  canvas{
+    position:absolute;inset:0;
+    z-index:1;
+    width:100%;height:100%;
+    display:block;
+  }
+
+  .center-text{
+    position:absolute;
+    top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    text-align:center;
+    z-index:3;
+    width:90%;
+    transition:opacity 1.8s ease;
+  }
+  .center-text.fade-out{opacity:0;pointer-events:none;}
+
+  .subtitle{
+    position:absolute;top:-24vh;width:100%;
+    font-size:clamp(14px,1.6vw,20px);
+    color:rgba(220,235,225,0.75);
+    font-weight:300;letter-spacing:0.04em;
+    opacity:0;transform:translateY(10px);
+    transition:opacity 1.2s ease,transform 1.4s ease;
+  }
+  .subtitle.show{opacity:1;transform:translateY(0);}
+
+  .title{
+    position:relative;
+    font-family:'Shilla',serif;
+    font-size:clamp(32px,5vw,64px);
+    color:#f0f7f3;
+    letter-spacing:0.05em;
+    text-shadow:0 0 25px rgba(150,200,160,0.4);
+    white-space:pre;
+    opacity:0;
+    transition:opacity 1s ease;
+  }
+  .title.show{opacity:1;}
+
+  .main-title{
+    margin-top:3vh;
+    font-family:'Shilla',serif;
+    font-size:clamp(60px,10vw,120px);
+    color:rgba(230,240,235,0.15);
+    letter-spacing:0.05em;
+    opacity:0;
+    transform:translateY(20px);
+    transition:opacity 2s ease,transform 2s ease;
+  }
+  .main-title.show{opacity:1;transform:translateY(0);}
+
+  .enter-btn{
+    position:fixed;
+    left:50%;bottom:6vh;
+    transform:translateX(-50%);
+    z-index:5;
+    pointer-events:auto;
+    font-family:'Shilla',serif;
+    font-size:1.1rem;
+    letter-spacing:0.08em;
+    color:#eaf5eb;
+    padding:0.8rem 2.4rem;
+    border:none;
+    border-radius:999px;
+    background:rgba(255,255,255,0.1);
+    backdrop-filter:blur(10px);
+    box-shadow:0 0 20px rgba(200,255,220,0.15), inset 0 0 10px rgba(255,255,255,0.1);
+    cursor:pointer;
+    opacity:0;
+    transition:opacity 1.2s ease,transform .2s ease,box-shadow .3s ease;
+  }
+  .enter-btn.show{opacity:1;}
+  .enter-btn:hover{
+    box-shadow:0 0 30px rgba(200,255,220,0.35), inset 0 0 15px rgba(255,255,255,0.2);
+    transform:translateX(-50%) scale(1.05);
+  }
+
+  .name{
+    position:absolute;z-index:4;
+    color:rgba(220,255,230,0.9);
+    font-size:1rem;
+    font-family:'Shilla',serif;
+    opacity:0;
+    pointer-events:none;
+    transform:translate(-50%,-50%) scale(0.9);
+    transition:opacity 1s ease,transform 2s ease;
+    text-shadow:0 0 8px rgba(130,200,150,0.5);
+  }
+  .name.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+</style>
+</head>
+<body tabindex="-1">
+
+<div id="bg"></div>
+<canvas id="ripples"></canvas>
+
+<div class="center-text" id="intro">
+  <div class="subtitle" id="subtitle">한때 생명으로 가득했던 곳… 이름들이 서서히 사라지고 있습니다.</div>
+  <div class="title" id="title"></div>
+  <div class="main-title" id="mainTitle">화포천</div>
+</div>
+
+<button id="enterBtn" class="enter-btn">ENTER</button>
+
+<script>
+const canvas = document.getElementById('ripples');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize',()=>{W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;});
+
+let ripples=[];
+canvas.addEventListener('mousemove',e=>{
+  ripples.push({x:e.clientX,y:e.clientY,radius:0,alpha:1});
+  if(Math.random()>0.9) createFloatingName(e.clientX,e.clientY);
+});
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ripples.forEach((r,i)=>{
+    ctx.beginPath();
+    ctx.arc(r.x,r.y,r.radius,0,Math.PI*2);
+    ctx.strokeStyle=`rgba(180,220,190,${r.alpha*0.4})`;
+    ctx.lineWidth=1.2;ctx.stroke();
+    r.radius+=1.5;r.alpha*=0.96;
+    if(r.alpha<0.02) ripples.splice(i,1);
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+
+const species=["수달","황새","가시연꽃","큰고니","삵","노랑부리저어새","애기부들","검은머리물떼새","쇠제비갈매기","왜가리","대모잠자리","물장군"];
+function createFloatingName(x,y){
+  const n=document.createElement('div');
+  n.className='name';
+  n.textContent=species[Math.floor(Math.random()*species.length)];
+  n.style.left=x+'px'; n.style.top=y+'px';
+  document.body.appendChild(n);
+  requestAnimationFrame(()=>n.classList.add('show'));
+  const dx=(Math.random()-0.5)*80, dy=(Math.random()-0.5)*50;
+  n.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},
+             {transform:`translate(${dx}px,${dy}px) scale(1.1)`,opacity:0}],
+             {duration:5000,easing:"ease-out"});
+  setTimeout(()=>n.remove(),5000);
+}
+
+document.fonts.ready.then(()=>{
+  const subtitle=document.getElementById('subtitle');
+  const titleEl=document.getElementById('title');
+  const mainTitle=document.getElementById('mainTitle');
+  const enterBtn=document.getElementById('enterBtn');
+  const titleText="기억으로 깨어나는 습지,";
+  let idx=0;
+  function typeText(){
+    titleEl.classList.add('show');
+    if(idx<titleText.length){
+      titleEl.textContent+=titleText[idx];
+      idx++;
+      setTimeout(typeText,120);
+    } else {
+      setTimeout(()=>mainTitle.classList.add('show'),600);
+      setTimeout(()=>enterBtn.classList.add('show'),2200);
+    }
+  }
+  setTimeout(()=>subtitle.classList.add('show'),800);
+  setTimeout(()=>typeText(),1800);
+});
+
+function goNext(){
+  const bg=document.getElementById('bg');
+  const intro=document.getElementById('intro');
+  const btn=document.getElementById('enterBtn');
+  intro.classList.add('fade-out');
+  btn.style.opacity='0';
+  btn.style.pointerEvents='none';
+  setTimeout(()=>{ bg.classList.add('next'); },1500);
+}
+
+document.getElementById('enterBtn').addEventListener('click',goNext);
+window.addEventListener('keydown',e=>{if(e.key==='Enter'){goNext();}});
+</script>
+</body>
+</html>
